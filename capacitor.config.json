@@ -1,0 +1,12 @@
+{
+  "appId": "online.peilin.xiaoshouji",
+  "appName": "小手机",
+  "webDir": "www",
+  "server": {
+    "url": "https://peilin.online/me/index.html",
+    "cleartext": true
+  },
+  "ios": {
+    "contentInset": "always"
+  }
+}
