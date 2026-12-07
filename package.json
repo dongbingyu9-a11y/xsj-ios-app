@@ -1,0 +1,16 @@
+{
+  "name": "xiaoshouji-app",
+  "version": "1.0.0",
+  "description": "小手机 iOS 原生容器",
+  "main": "index.js",
+  "scripts": {
+    "build": "echo 'Ready'"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/ios": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
