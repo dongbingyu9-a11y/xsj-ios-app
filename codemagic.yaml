@@ -15,11 +15,19 @@ workflows:
         script: |
           npx cap add ios || true
           npx cap sync ios
+          cd ios/App && pod install || true
+          echo "=== Contents of ios/App ==="
+          ls -la ios/App
       - name: Build iOS App
         script: |
           cd ios/App
           set +e
-          xcodebuild -workspace App.xcworkspace \
+          if [ -d "App.xcworkspace" ]; then
+            BUILD_TARGET="-workspace App.xcworkspace"
+          else
+            BUILD_TARGET="-project App.xcodeproj"
+          fi
+          xcodebuild $BUILD_TARGET \
             -scheme App \
             -configuration Release \
             -destination 'generic/platform=iOS' \
