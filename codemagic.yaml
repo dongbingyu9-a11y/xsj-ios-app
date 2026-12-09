@@ -7,28 +7,11 @@ workflows:
       node: 20
       xcode: latest
     scripts:
-      - name: Install npm dependencies
+      - name: Setup Dependencies and iOS Platform
         script: |
           npm install
-      - name: Add and Sync iOS
-        script: |
           npx cap add ios || true
           npx cap sync ios
-          if [ -f "ios/App/Podfile" ]; then
-            cat << 'EOF' >> ios/App/Podfile
-
-post_install do |installer|
-  installer.pods_project.targets.each do |target|
-    target.build_configurations.each do |config|
-      config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'
-      config.build_settings['CODE_SIGNING_REQUIRED'] = 'NO'
-      config.build_settings['EXPANDED_CODE_SIGN_IDENTITY'] = ""
-    end
-  end
-end
-EOF
-            cd ios/App && pod install && cd ../..
-          fi
       - name: Build iOS App
         script: |
           cd ios/App
