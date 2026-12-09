@@ -5,7 +5,7 @@ workflows:
     instance_type: mac_mini_m1
     environment:
       node: 20
-      xcode: 15.4
+      xcode: latest
       cocoapods: default
     scripts:
       - name: Install npm dependencies
@@ -26,6 +26,7 @@ workflows:
             -derivedDataPath build \
             clean build \
             SWIFT_VERSION=5.0 \
+            SWIFT_STRICT_CONCURRENCY=minimal \
             IPHONEOS_DEPLOYMENT_TARGET=13.0 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
