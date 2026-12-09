@@ -5,26 +5,38 @@ workflows:
     instance_type: mac_mini_m1
     environment:
       node: 20
-      xcode: latest
+      xcode: 15.4
+      cocoapods: default
     scripts:
-      - name: Setup Dependencies and iOS Platform
+      - name: Install npm dependencies
         script: |
           npm install
+      - name: Add and Sync iOS
+        script: |
           npx cap add ios || true
           npx cap sync ios
       - name: Build iOS App
         script: |
           cd ios/App
+          set +e
           xcodebuild -workspace App.xcworkspace \
             -scheme App \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             clean build \
+            SWIFT_VERSION=5.0 \
+            IPHONEOS_DEPLOYMENT_TARGET=13.0 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            PROVISIONING_PROFILE=""
+            PROVISIONING_PROFILE="" 2>&1 | tee /tmp/build.log
+          CODE=${PIPESTATUS[0]}
+          set -e
+          echo "=========== ERROR SUMMARY ==========="
+          grep -E "error:" /tmp/build.log | sort -u | head -40 || true
+          echo "=========== END SUMMARY ==========="
+          exit $CODE
       - name: Package Unsigned IPA
         script: |
           mkdir -p $CM_BUILD_DIR/build/Payload
