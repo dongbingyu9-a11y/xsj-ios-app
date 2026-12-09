@@ -6,7 +6,6 @@ workflows:
     environment:
       node: 24
       xcode: latest
-      cocoapods: default
     scripts:
       - name: Install npm dependencies
         script: |
@@ -15,41 +14,47 @@ workflows:
         script: |
           npx cap add ios || true
           npx cap sync ios
-          cd ios/App && pod install || true
-          echo "=== Contents of ios/App ==="
-          ls -la ios/App
+          echo "=== Root of ios directory ==="
+          ls -la ios
+          echo "=== Find all xcode projects ==="
+          find ios -name "*.xcodeproj" -o -name "*.xcworkspace"
       - name: Build iOS App
         script: |
-          cd ios/App
           set +e
-          if [ -d "App.xcworkspace" ]; then
-            BUILD_TARGET="-workspace App.xcworkspace"
+          PROJECT_PATH=$(find ios -name "*.xcodeproj" | head -n 1)
+          WORKSPACE_PATH=$(find ios -name "*.xcworkspace" | head -n 1)
+          if [ -n "$WORKSPACE_PATH" ]; then
+            TARGET_ARG="-workspace $WORKSPACE_PATH"
+          elif [ -n "$PROJECT_PATH" ]; then
+            TARGET_ARG="-project $PROJECT_PATH"
           else
-            BUILD_TARGET="-project App.xcodeproj"
+            echo "No Xcode project found!"
+            exit 1
           fi
-          xcodebuild $BUILD_TARGET \
-            -scheme App \
+
+          SCHEME_NAME="App"
+          xcodebuild $TARGET_ARG \
+            -scheme "$SCHEME_NAME" \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             clean build \
-            SWIFT_VERSION=5.0 \
-            SWIFT_STRICT_CONCURRENCY=minimal \
-            IPHONEOS_DEPLOYMENT_TARGET=13.0 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             PROVISIONING_PROFILE="" 2>&1 | tee /tmp/build.log
           CODE=${PIPESTATUS[0]}
           set -e
-          echo "=========== ERROR SUMMARY ==========="
-          grep -E "error:" /tmp/build.log | sort -u | head -40 || true
-          echo "=========== END SUMMARY ==========="
-          exit $CODE
+          if [ $CODE -ne 0 ]; then
+            echo "=========== ERROR SUMMARY ==========="
+            grep -E "error:" /tmp/build.log | sort -u | head -40 || true
+            echo "=========== END SUMMARY ==========="
+            exit $CODE
+          fi
       - name: Package Unsigned IPA
         script: |
           mkdir -p $CM_BUILD_DIR/build/Payload
-          APP_PATH=$(find ios/App/build -name "*.app" -type d | head -n 1)
+          APP_PATH=$(find build -name "*.app" -type d | head -n 1)
           echo "Found app at: $APP_PATH"
           cp -r "$APP_PATH" $CM_BUILD_DIR/build/Payload/
           cd $CM_BUILD_DIR/build
