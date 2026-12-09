@@ -1,0 +1,28 @@
+workflows:
+  ios-release:
+    name: iOS Release Build
+    max_build_duration: 60
+    instance_type: mac_mini_m1
+    environment:
+      node: 20
+      xcode: latest
+    scripts:
+      - name: Install npm dependencies
+        script: |
+          npm install
+      - name: Add and Sync iOS
+        script: |
+          npx cap add ios || true
+          npx cap sync ios
+      - name: Build iOS App
+        script: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath App.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package Unsigned IPA
+        script: |
+          mkdir -p $CM_BUILD_DIR/build/Payload
+          cp -r ios/App/App.xcarchive/Products/Applications/App.app $CM_BUILD_DIR/build/Payload/
+          cd $CM_BUILD_DIR/build
+          zip -r xiaoshouji.ipa Payload
+    artifacts:
+      - build/xiaoshouji.ipa
